@@ -211,6 +211,7 @@ export class CatalogueComponent {
   }
 
   private saveMedia(product: ApiProduct): void {
+    // Les médias sont enregistrés après la fiche produit, car leurs routes nécessitent son identifiant.
     const nextUrls = this.form.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
     const currentImages = this.editingProduct?.images ?? [];
     const imageRequests: Observable<unknown>[] = nextUrls.map((url, index) => {

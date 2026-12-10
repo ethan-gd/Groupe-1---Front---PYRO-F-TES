@@ -1,4 +1,5 @@
 @if (!isAuthenticated) {
+  <!-- Écran de connexion : présentation de la marque et formulaire d’accès. -->
   <main class="login-page">
     <button class="theme-toggle login-theme-toggle" type="button" [attr.aria-label]="isDarkTheme ? 'Activer le thème clair' : 'Activer le thème sombre'" [attr.aria-pressed]="isDarkTheme" (click)="toggleTheme()">Mode {{ isDarkTheme ? 'clair' : 'sombre' }}</button>
     <section class="login-brand-panel">
@@ -36,7 +37,9 @@
     </section>
   </main>
 } @else {
+  <!-- Espace connecté : navigation, barre supérieure et écran sélectionné. -->
   <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed" [class.mobile-nav-open]="isMobileNavOpen">
+    <!-- Navigation latérale et état de connexion à l’API. -->
     <aside class="sidebar" id="primary-sidebar">
       <div class="sidebar-header">
         <a class="brand-lockup sidebar-brand" href="/" aria-label="Pyro-Fêtes accueil">
@@ -63,6 +66,7 @@
     </aside>
     <button class="nav-backdrop" type="button" aria-label="Fermer la navigation" [class.visible]="isMobileNavOpen" [attr.tabindex]="isMobileNavOpen ? 0 : -1" (click)="closeMobileNav()"></button>
 
+    <!-- Contenu principal commun à toutes les pages de gestion. -->
     <main class="main-area">
       <header class="topbar">
         <button class="mobile-nav-toggle" type="button" aria-controls="primary-sidebar" [attr.aria-expanded]="isMobileNavOpen" [attr.aria-label]="isMobileNavOpen ? 'Fermer la navigation' : 'Ouvrir la navigation'" (click)="toggleMobileNav()"><span aria-hidden="true">☰</span></button>
@@ -84,6 +88,7 @@
         }
 
         @if (activeView === 'dashboard') {
+          <!-- Vue d’ensemble : indicateurs, dépôts et alertes récentes. -->
           <section class="page-heading dashboard-heading">
             <div><span class="eyebrow">{{ dateLabel }}</span><h1>État des stocks</h1><p>Quantités disponibles, dépôts et opérations enregistrées.</p></div>
             <button class="button button-outline" (click)="navigate('catalogue')">Ouvrir le catalogue</button>
@@ -134,6 +139,7 @@
         }
 
         @if (activeView === 'catalogue') {
+          <!-- Le catalogue détaillé est rendu par son composant dédié. -->
           <app-catalogue [products]="products" [families]="families" [brands]="brands" [effects]="effects" [colors]="colors" [suppliers]="suppliers" [purchaseOrders]="purchaseOrders" (saved)="loadData()" (movement)="openMovement('entry', $event)"></app-catalogue>
         }
 
@@ -155,6 +161,7 @@
         }
 
         @if (activeView === 'stocks') {
+          <!-- Gestion des dépôts, des capacités et des quantités en stock. -->
           <app-stock-management [stocks]="stocks" [warehouses]="warehouses" [isLoading]="isLoading" (changed)="loadData()"></app-stock-management>
         }
 
@@ -181,10 +188,12 @@
         }
 
         @if (activeView === 'articles') {
+          <!-- Références de consommables et de matériel. -->
           <app-article-management [consumables]="consumables" [materials]="materials" [stocks]="stocks" (changed)="loadData()"></app-article-management>
         }
 
         @if (activeView === 'mouvements') {
+          <!-- Historique des entrées, sorties et transferts de stock. -->
           <section class="page-heading"><div><span class="eyebrow">HISTORIQUE DU STOCK</span><h1>Mouvements de stock <span class="heading-count">{{ formatNumber(movements.length) }}</span></h1><p>Entrées, sorties et transferts enregistrés par dépôt.</p></div><button class="button button-primary" (click)="openMovement('entry')">Enregistrer une entrée</button></section>
           <section class="surface-card table-card">
             @if (isLoading) { <div class="loading-state"><span class="spinner spinner-dark"></span> Chargement de l’historique…</div> }
@@ -201,6 +210,7 @@
         }
 
         @if (activeView === 'inventaires') {
+          <!-- Comptages physiques et écarts par rapport au stock théorique. -->
           <section class="page-heading"><div><span class="eyebrow">COMPTAGE PHYSIQUE</span><h1>Inventaires</h1><p>Comparez les quantités relevées aux quantités enregistrées pour chaque dépôt.</p></div><div class="inventory-create"><select class="field-input" name="inventoryWarehouse" [(ngModel)]="selectedWarehouseId" aria-label="Dépôt à inventorier"><option [ngValue]="0" disabled>Choisir un dépôt</option>@for (warehouse of warehouses; track warehouse.id) { <option [ngValue]="warehouse.id">{{ warehouse.name }}</option> }</select><button class="button button-primary" [disabled]="isSavingInventory || !selectedWarehouseId" (click)="createInventory()">Nouvel inventaire</button></div></section>
           @if (isLoading) { <section class="surface-card loading-state"><span class="spinner spinner-dark"></span> Chargement des inventaires…</section> }
           @else if (inventories.length) {
@@ -226,6 +236,7 @@
         }
 
         @if (activeView === 'achats') {
+          <!-- Commandes fournisseurs et historique des prix d’achat. -->
           <section class="page-heading"><div><span class="eyebrow">APPROVISIONNEMENT</span><h1>Commandes d’achat <span class="heading-count">{{ formatNumber(purchaseOrders.length) }}</span></h1><p>Suivez les commandes fournisseurs et les prix d’achat historiques.</p></div><button class="button button-primary" (click)="openPurchaseOrder()">Créer une commande</button></section>
           @if (isLoading) { <section class="surface-card loading-state"><span class="spinner spinner-dark"></span> Chargement des commandes…</section> }
           @else if (purchaseOrders.length) {
@@ -240,6 +251,7 @@
         }
 
         @if (activeView === 'alertes') {
+          <!-- Alertes de seuil de stock et de capacité des dépôts. -->
           <section class="page-heading"><div><span class="eyebrow">SEUILS ET CAPACITÉS</span><h1>Alertes <span class="heading-count">{{ alerts.length }}</span></h1><p>Articles sous leur seuil de stock et dépôts proches de leur capacité.</p></div><button class="button button-outline" (click)="loadData()" [disabled]="isLoading">Actualiser</button></section>
           @if (alerts.length) {
             <section class="alert-list-page">
@@ -252,8 +264,10 @@
           }
         }
         @if (activeView === 'utilisateurs') {
+          <!-- Gestion des comptes et des rôles de l’équipe. -->
           <app-user-management [currentUser]="currentUser"></app-user-management>
         }
+        <!-- Pied de page commun avec l’état de connexion à l’API. -->
         <footer class="page-footer">
           <a class="footer-brand" href="/" aria-label="Accueil Pyro-Fêtes"><img class="footer-logo" src="/pyro-fetes-logo.png" alt=""></a>
           <div class="footer-copy"><strong>Pyro-Fêtes</strong><span>Gestion des stocks et de la logistique</span></div>
@@ -264,6 +278,7 @@
     </main>
   </div>
 
+  <!-- Fenêtres de saisie globales liées aux mouvements, inventaires et achats. -->
   @if (movementModalOpen) {
     <div class="modal-backdrop" (click)="movementModalOpen = false">
       <section class="movement-modal" role="dialog" aria-modal="true" aria-labelledby="movement-title" (click)="$event.stopPropagation()">

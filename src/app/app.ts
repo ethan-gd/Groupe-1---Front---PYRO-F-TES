@@ -138,7 +138,7 @@ export class App {
   }
 
   protected get availableInventoryItems(): InventoryArticleOption[] {
-    // L'API distingue les produits pyrotechniques et les autres articles lors de la saisie des lignes.
+    // L'API distingue les produits pyrotechniques des autres articles; les lignes déjà comptées sont exclues.
     const countedArticleIds = new Set(this.activeInventory?.lines.map((line) => line.articleId) ?? []);
     const countedProductReferences = new Set(this.activeInventory?.lines.map((line) => line.productReference) ?? []);
     const productItems = this.products
@@ -245,6 +245,7 @@ export class App {
   }
 
   protected loadData(): void {
+    // Charge les différentes pages en parallèle et conserve les données disponibles si une route échoue.
     this.isLoading = true;
     this.apiMessage = '';
     let firstError = '';
@@ -350,6 +351,7 @@ export class App {
   }
 
   protected saveMovement(): void {
+    // Un transfert doit avoir deux dépôts différents; les autres mouvements n'en demandent qu'un.
     if (!this.movementProductId || this.movementQuantity < 1) return;
     if (this.movementType === 'transfer' && (!this.movementSourceWarehouseId || !this.movementTargetWarehouseId || this.movementSourceWarehouseId === this.movementTargetWarehouseId)) return;
     if (this.movementType !== 'transfer' && !this.movementWarehouseId) return;
@@ -477,6 +479,7 @@ export class App {
   }
 
   protected inventoryCsvContent(inventory: ApiInventory): string {
+    // Le BOM et le séparateur point-virgule facilitent l'ouverture du fichier dans les tableurs français.
     const columns = ['N° inventaire', 'Dépôt', 'Date', 'Référence', 'Article', 'Stock théorique', 'Quantité comptée', 'Écart', 'État'];
     const rows = inventory.lines.length
       ? inventory.lines.map((line) => [

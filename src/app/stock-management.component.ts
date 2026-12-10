@@ -75,6 +75,7 @@ export class StockManagementComponent {
       name: this.warehouseForm.name.trim(),
       address: this.warehouseForm.address.trim(),
     };
+    // Le dépôt sélectionné détermine si l'on crée une fiche ou si on la met à jour.
     const request = this.selectedWarehouse
       ? this.api.updateWarehouse(this.selectedWarehouse.id, payload)
       : this.api.createWarehouse(payload);
@@ -103,6 +104,7 @@ export class StockManagementComponent {
   }
 
   protected saveMovement(): void {
+    // Vérifie les dépôts avant d'envoyer un transfert à l'API.
     if (!this.selectedStock || this.quantity < 1) return;
     if (this.movementType === 'transfer' && (!this.sourceWarehouseId || !this.targetWarehouseId || this.sourceWarehouseId === this.targetWarehouseId)) return;
     if (this.movementType !== 'transfer' && !this.movementWarehouseId) return;

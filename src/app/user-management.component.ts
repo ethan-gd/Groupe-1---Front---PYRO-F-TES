@@ -83,6 +83,7 @@ export class UserManagementComponent implements OnInit {
     const payload: UserPayload = { firstName, lastName, email, roleIds: [...this.form.roleIds] };
     this.isSaving = true;
     this.errorMessage = '';
+    // La création exige un mot de passe; une modification réutilise le compte existant.
     const request = this.editingUserId
       ? this.api.updateUser(this.editingUserId, payload)
       : this.api.createUser({ ...payload, password: this.form.password });
@@ -103,6 +104,7 @@ export class UserManagementComponent implements OnInit {
   }
 
   protected requestDelete(user: ApiUser): void {
+    // Empêche de lancer la suppression du compte actuellement connecté.
     if (user.id === this.currentUser?.id || this.deletingUserId !== null) return;
     this.pendingDeleteUser = user;
     this.errorMessage = '';
@@ -137,6 +139,7 @@ export class UserManagementComponent implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
     this.changeDetector.markForCheck();
+    // La liste et les rôles sont chargés ensemble pour afficher les affectations correctement.
     forkJoin({ users: this.api.users(), roles: this.api.roles() }).subscribe({
       next: ({ users, roles }) => {
         this.users = users;

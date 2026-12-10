@@ -1,4 +1,5 @@
 <section class="catalogue-page">
+  <!-- Titre de la page et actions d’import, d’export et de création. -->
   <header class="catalogue-heading">
     <div><span class="catalogue-eyebrow">RÉFÉRENCES PRODUITS</span><h1>Catalogue <span>{{ filteredProducts.length }}</span></h1><p>Caractéristiques, classification et médias des produits pyrotechniques.</p></div>
     <div class="catalogue-actions">
@@ -10,6 +11,7 @@
 
   @if (importMessage) { <p class="catalogue-feedback" role="status">{{ importMessage }}</p> }
 
+  <!-- Recherche, filtres et tableau des fiches produit. -->
   <section class="catalogue-panel">
     <div class="catalogue-filters">
       <label class="catalogue-search"><span>⌕</span><input type="search" [(ngModel)]="searchTerm" placeholder="Nom, référence, famille, effet…" aria-label="Rechercher dans le catalogue"></label>
@@ -42,6 +44,7 @@
     <footer class="catalogue-note">Le stock se met à jour par mouvements. Fournisseur et prix d’achat sont suivis dans les commandes.</footer>
   </section>
 
+  <!-- Formulaire partagé pour créer ou modifier une fiche produit. -->
   @if (editorOpen) {
     <div class="catalogue-backdrop" (click)="editorOpen = false">
       <section class="catalogue-editor" role="dialog" aria-modal="true" aria-labelledby="product-editor-title" (click)="$event.stopPropagation()">

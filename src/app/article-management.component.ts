@@ -49,6 +49,7 @@ export class ArticleManagementComponent {
     if (!this.form.name.trim() || !this.form.reference.trim()) return;
     this.isSaving = true;
     this.errorMessage = '';
+    // Le formulaire commun est converti au format propre au consommable ou au matériel.
     const request: Observable<unknown> = this.activeType === 'consumable'
       ? this.api.createConsumable({
           reference: this.form.reference.trim(),

@@ -1,6 +1,8 @@
 <section class="article-page">
+  <!-- En-tête et actions de création des deux types d’articles. -->
   <header class="article-heading"><div><span class="article-eyebrow">ARTICLES DE STOCK</span><h1>Consommables et matériel</h1><p>Articles suivis par référence ou numéro de série.</p></div><div class="article-actions"><button class="article-button article-secondary" type="button" (click)="openCreate('consumable')">Nouveau consommable</button><button class="article-button article-primary" type="button" (click)="openCreate('material')">Nouveau matériel</button></div></header>
   @if (successMessage) { <p class="article-success" role="status">{{ successMessage }}</p> }
+  <!-- Onglets, recherche et tableau du type d’article sélectionné. -->
   <section class="article-panel">
     <div class="article-toolbar"><div class="article-tabs"><button type="button" [class.active]="activeType === 'consumable'" (click)="activeType = 'consumable'">Consommables <span>{{ consumables.length }}</span></button><button type="button" [class.active]="activeType === 'material'" (click)="activeType = 'material'">Matériel <span>{{ materials.length }}</span></button></div><label class="article-search">⌕ <input type="search" [(ngModel)]="searchTerm" placeholder="Nom, référence, catégorie…" aria-label="Rechercher un article"></label></div>
     @if (activeType === 'consumable') {
@@ -17,6 +19,7 @@
     <footer class="article-note">Les mouvements sur les articles déjà présents en stock se gèrent dans « Stocks & dépôts ». La création de cette fiche n’initialise pas automatiquement une ligne de stock.</footer>
   </section>
 
+  <!-- Formulaire de création d’une référence logistique. -->
   @if (modalOpen) {
     <div class="article-backdrop" (click)="modalOpen = false"><section class="article-modal" role="dialog" aria-modal="true" aria-labelledby="article-modal-title" (click)="$event.stopPropagation()">
       <header><div><span class="article-eyebrow">NOUVELLE RÉFÉRENCE</span><h2 id="article-modal-title">{{ activeType === 'consumable' ? 'Créer un consommable' : 'Créer un matériel' }}</h2></div><button type="button" aria-label="Fermer" (click)="modalOpen = false">×</button></header>

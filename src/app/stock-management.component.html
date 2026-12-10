@@ -1,9 +1,11 @@
 <section class="stock-page">
+  <!-- En-tête et accès à la création d’un dépôt. -->
   <header class="stock-heading">
     <div><span class="stock-eyebrow">QUANTITÉS ET CAPACITÉS</span><h1>Stocks et dépôts</h1><p>Quantités disponibles, seuils d’alerte et capacité des dépôts.</p></div>
     <button class="stock-button stock-primary" type="button" (click)="createWarehouse()">Ajouter un dépôt</button>
   </header>
 
+  <!-- Résumé des dépôts et de leur capacité de stockage. -->
   <section class="depot-grid">
     @for (warehouse of warehouses; track warehouse.id) {
       <article class="depot-card">
@@ -18,6 +20,7 @@
     }
   </section>
 
+  <!-- Tableau des quantités par dépôt avec recherche et filtres. -->
   <section class="stock-panel">
     <header class="stock-panel-heading"><div><span class="stock-eyebrow">NIVEAUX DE STOCK</span><h2>Inventaire par dépôt</h2></div><strong>{{ formatNumber(stocks.length) }} lignes</strong></header>
     <div class="stock-filters"><label>⌕ <input type="search" [(ngModel)]="searchTerm" placeholder="Rechercher un article ou dépôt" aria-label="Rechercher un stock"></label><select [(ngModel)]="warehouseFilter" aria-label="Filtrer par dépôt"><option value="">Tous les dépôts</option>@for (warehouse of warehouses; track warehouse.id) { <option [value]="warehouse.id">{{ warehouse.name }}</option> }</select></div>
@@ -35,6 +38,7 @@
     <footer class="stock-note">Le seuil d’alerte est défini au niveau du dépôt. Les entrées, sorties et transferts sont historisés par l’API.</footer>
   </section>
 
+  <!-- Fenêtre de création ou de modification d’un dépôt. -->
   @if (warehouseModalOpen) {
     <div class="stock-backdrop" (click)="warehouseModalOpen = false"><section class="stock-modal" role="dialog" aria-modal="true" aria-labelledby="warehouse-modal-title" (click)="$event.stopPropagation()">
       <header><div><span class="stock-eyebrow">CONFIGURATION LOGISTIQUE</span><h2 id="warehouse-modal-title">{{ selectedWarehouse ? 'Modifier le dépôt' : 'Ajouter un dépôt' }}</h2></div><button type="button" aria-label="Fermer" (click)="warehouseModalOpen = false">×</button></header>
@@ -43,6 +47,7 @@
     </section></div>
   }
 
+  <!-- Fenêtre de saisie d’une entrée, d’une sortie ou d’un transfert. -->
   @if (movementModalOpen && selectedStock) {
     <div class="stock-backdrop" (click)="movementModalOpen = false"><section class="stock-modal" role="dialog" aria-modal="true" aria-labelledby="movement-modal-title" (click)="$event.stopPropagation()">
       <header><div><span class="stock-eyebrow">MOUVEMENT DE STOCK</span><h2 id="movement-modal-title">{{ movementType === 'entry' ? 'Entrée' : movementType === 'exit' ? 'Sortie' : 'Transfert' }}</h2><p>{{ selectedStock.product.name }} · {{ selectedStock.product.reference }}</p></div><button type="button" aria-label="Fermer" (click)="movementModalOpen = false">×</button></header>

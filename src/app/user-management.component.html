@@ -1,4 +1,5 @@
 <section class="user-page">
+  <!-- En-tête et commandes de la liste des comptes. -->
   <header class="user-heading">
     <div><span class="user-eyebrow">COMPTES ET RÔLES</span><h1>Utilisateurs <span class="user-count">{{ users.length }}</span></h1><p>Créez les comptes de l’équipe et définissez leurs rôles.</p></div>
     <div class="user-heading-actions"><button class="user-button user-secondary" type="button" (click)="loadUsers()" [disabled]="isLoading">↻ Actualiser</button><button class="user-button user-primary" type="button" (click)="openCreate()">Nouvel utilisateur</button></div>
@@ -7,6 +8,7 @@
   @if (successMessage) { <p class="user-success" role="status">{{ successMessage }}</p> }
   @if (errorMessage && !modalOpen && !pendingDeleteUser) { <p class="user-error" role="alert">{{ errorMessage }} <button type="button" (click)="loadUsers()">Réessayer</button></p> }
 
+  <!-- Recherche, tableau des utilisateurs et états de chargement ou vide. -->
   <section class="user-panel">
     <div class="user-toolbar"><div class="user-summary"><span><strong>{{ users.length }} compte{{ users.length === 1 ? '' : 's' }}</strong><small>Comptes de l’équipe Pyro-Fêtes</small></span></div><label class="user-search">⌕ <input type="search" [(ngModel)]="searchTerm" placeholder="Nom, e-mail ou rôle…" aria-label="Rechercher un utilisateur"></label></div>
     @if (isLoading) {
@@ -29,6 +31,7 @@
     <footer class="user-panel-footer">La suppression est refusée par l’API si le compte est lié à des mouvements ou à des inventaires.</footer>
   </section>
 
+  <!-- Formulaire de création ou de modification d’un compte. -->
   @if (modalOpen) {
     <div class="user-backdrop" (click)="modalOpen = false"><section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title" (click)="$event.stopPropagation()">
       <header class="user-modal-heading"><div><span class="user-eyebrow">ÉQUIPE PYRO-FÊTES</span><h2 id="user-modal-title">{{ editingUserId ? 'Modifier le compte' : 'Créer un utilisateur' }}</h2></div><button type="button" aria-label="Fermer" (click)="modalOpen = false">×</button></header>
@@ -43,6 +46,7 @@
     </section></div>
   }
 
+  <!-- Confirmation séparée avant la suppression d’un compte. -->
   @if (pendingDeleteUser) {
     <div class="user-backdrop" (click)="pendingDeleteUser = null"><section class="user-modal user-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-user-title" (click)="$event.stopPropagation()">
       <header class="user-modal-heading"><div><span class="user-eyebrow">SUPPRESSION DE COMPTE</span><h2 id="delete-user-title">Confirmer la suppression</h2></div><button type="button" aria-label="Fermer" (click)="pendingDeleteUser = null">×</button></header>

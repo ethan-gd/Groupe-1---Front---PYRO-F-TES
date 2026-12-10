@@ -1,3 +1,4 @@
+/* Structure commune de l’application et de sa navigation latérale. */
 app-root {
   display: block;
   min-height: 100vh;
@@ -1069,6 +1070,7 @@ h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 500; 
 .text-link, .text-link:hover { color: var(--pyro-deep-gold); }
 .heading-count { border-radius: 0; color: var(--pyro-ink); background: var(--pyro-pale-gold); font-family: 'Montserrat', sans-serif; }
 
+/* Finitions de la charte Pyro-Fêtes appliquées au tableau de bord. */
 .dashboard-heading {
   position: relative;
   min-height: 320px;
@@ -1120,6 +1122,7 @@ tbody tr:hover { background: #FFFFFF; }
 .movement-modal, .product-modal, .toast { border-color: var(--pyro-pale-gold); border-radius: 0; background: var(--pyro-ivory); box-shadow: none; }
 .page-footer { border-color: var(--pyro-gold); }
 
+/* Présentation de l’écran de connexion et de son formulaire. */
 .login-page {
   position: relative;
   isolation: isolate;
@@ -1169,6 +1172,7 @@ tbody tr:hover { background: #FFFFFF; }
 .theme-toggle:hover { border-color: var(--pyro-gold); background: var(--pyro-pale-gold); }
 .login-theme-toggle { position: absolute; top: 24px; right: 24px; z-index: 2; color: var(--pyro-ivory); background: #2B2620A8; }
 
+/* Adaptation des surfaces, contrôles et tableaux au thème sombre. */
 :root[data-theme='dark'] body,
 :root[data-theme='dark'] app-root,
 :root[data-theme='dark'] .main-area,
@@ -1452,6 +1456,7 @@ tbody tr:hover { background: #FFFFFF; }
 :root[data-theme='dark'] input::placeholder,
 :root[data-theme='dark'] textarea::placeholder { color: var(--theme-muted); opacity: 1; }
 
+/* Ajustements de la connexion et du tableau de bord sur petits écrans. */
 @media (max-width: 760px) {
   .login-theme-toggle { top: 16px; right: 16px; }
   .topbar-actions { gap: 7px; }

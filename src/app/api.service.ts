@@ -201,6 +201,7 @@ export interface ApiPurchaseOrder {
   lines: ApiPurchaseOrderLine[];
 }
 
+// Centralise les échanges avec l'API et l'ajout du jeton de connexion.
 @Injectable({ providedIn: 'root' })
 export class PyroApiService {
   private readonly baseUrl = '/api';
@@ -223,6 +224,7 @@ export class PyroApiService {
     }
   }
 
+  // La réponse de connexion contient le jeton et le compte à conserver pour les prochains appels.
   login(email: string, password: string): Observable<ApiUser> {
     return this.http.post<AuthResponse>(`${this.baseUrl}/auth/login`, { email, password }).pipe(
       tap((response) => {
@@ -291,6 +293,7 @@ export class PyroApiService {
   }
 
   addInventoryLine(inventoryId: number, countedQuantity: number, item: { productId?: number; articleId?: number }): Observable<ApiInventoryLine> {
+    // L'API attend les données de la ligne dans une propriété "dto".
     return this.http.post<ApiInventoryLine>(`${this.baseUrl}/inventories/${inventoryId}/lines`, {
       dto: {
         ...item,
@@ -370,6 +373,7 @@ export class PyroApiService {
     });
   }
 
+  // Les routes des consommables sont historiques et ne commencent pas par /api.
   consumables(): Observable<ApiConsumable[]> {
     return this.http.get<ApiConsumable[]>('/consumables/GetConsumable', { headers: this.authHeaders() });
   }
@@ -412,6 +416,7 @@ export class PyroApiService {
     targetWarehouseId?: number;
     quantity: number;
   }): Observable<unknown> {
+    // Un transfert utilise deux dépôts ; une entrée ou une sortie en utilise un seul.
     const body = movement.type === 'transfer'
       ? {
           productId: movement.productId,
@@ -425,6 +430,7 @@ export class PyroApiService {
   }
 
   private authHeaders(): HttpHeaders {
+    // Le jeton est envoyé comme Bearer pour les routes protégées.
     const token = this.readStorage(this.tokenKey);
     return new HttpHeaders(token ? { Authorization: `Bearer ${token}` } : {});
   }

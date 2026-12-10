@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
 
+/* Palette de marque, typographies et variables partagées par l’interface. */
 :root {
   color-scheme: light;
   font-family: var(--pyro-font-body);
@@ -33,6 +34,7 @@
 }
 
 * { box-sizing: border-box; }
+/* Réglages globaux des contrôles, du focus clavier et des animations. */
 html, body { min-width: 320px; min-height: 100%; margin: 0; }
 body { min-height: 100vh; background: var(--theme-page); }
 button, input, select { font: inherit; }
@@ -54,6 +56,7 @@ app-root :is(h1, h2, h3, .metric-card > strong, .safety-value, .footer-copy stro
   font-family: var(--pyro-font-display) !important;
 }
 
+/* Couleurs de surface et de texte utilisées lorsque le thème sombre est actif. */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --theme-page: #38332D;
