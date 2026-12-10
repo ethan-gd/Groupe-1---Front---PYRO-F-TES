@@ -1,0 +1,305 @@
+@if (!isAuthenticated) {
+  <main class="login-page">
+    <button class="theme-toggle login-theme-toggle" type="button" [attr.aria-label]="isDarkTheme ? 'Activer le thème clair' : 'Activer le thème sombre'" [attr.aria-pressed]="isDarkTheme" (click)="toggleTheme()">Mode {{ isDarkTheme ? 'clair' : 'sombre' }}</button>
+    <section class="login-brand-panel">
+      <a class="brand-lockup" href="/" aria-label="Pyro-Fêtes accueil">
+        <img class="brand-logo" src="/pyro-fetes-logo.png" alt="PYRO-FÊTES — Artifices & Illuminations">
+      </a>
+      <div class="login-message">
+        <span class="eyebrow">PYROTECHNIE · STOCKS · LOGISTIQUE</span>
+        <h1>Chaque référence<br><em>à sa place.</em></h1>
+        <p>Consultez les produits, les quantités par dépôt et l’historique des mouvements de stock.</p>
+      </div>
+      <div class="login-decor" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="login-panel-footer"><span>ARTIFICES &amp; ILLUMINATIONS · GESTION DES STOCKS</span><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Fireworks_and_dark_clouds_(Unsplash).jpg" target="_blank" rel="noopener noreferrer">Photo : kazuend · Wikimedia Commons (CC0)</a><span>© 2026 PYRO-FÊTES</span></div>
+    </section>
+    <section class="login-form-panel">
+      <form class="login-card" (ngSubmit)="login()">
+        <div class="mobile-brand brand-lockup">
+          <img class="brand-logo" src="/pyro-fetes-logo.png" alt="PYRO-FÊTES — Artifices & Illuminations">
+        </div>
+        <span class="eyebrow">ACCÈS ÉQUIPE</span>
+        <h2>Connexion</h2>
+        <p class="login-intro">Connectez-vous avec les identifiants de votre compte d’équipe.</p>
+        @if (authError) {
+          <div class="form-alert" role="alert">{{ authError }}</div>
+        }
+        <label class="field-label" for="login-email">Adresse e-mail</label>
+        <input id="login-email" class="field-input" type="email" name="email" [(ngModel)]="loginEmail" placeholder="nom@entreprise.fr" autocomplete="username" required>
+        <label class="field-label" for="login-password">Mot de passe</label>
+        <input id="login-password" class="field-input" type="password" name="password" [(ngModel)]="loginPassword" placeholder="••••••••••" autocomplete="current-password" required>
+        <button class="button button-primary login-submit" type="submit" [disabled]="isLoggingIn">
+          @if (isLoggingIn) { <span class="spinner"></span> Connexion… } @else { Se connecter <span>→</span> }
+        </button>
+        <div class="login-security"><span class="security-dot"></span> Accès réservé au personnel autorisé</div>
+      </form>
+    </section>
+  </main>
+} @else {
+  <div class="app-shell" [class.sidebar-collapsed]="isSidebarCollapsed" [class.mobile-nav-open]="isMobileNavOpen">
+    <aside class="sidebar" id="primary-sidebar">
+      <div class="sidebar-header">
+        <a class="brand-lockup sidebar-brand" href="/" aria-label="Pyro-Fêtes accueil">
+          <img class="brand-logo" src="/pyro-fetes-logo.png" alt="PYRO-FÊTES — Artifices & Illuminations">
+        </a>
+      </div>
+      <div class="workspace-label">STOCKS &amp; LOGISTIQUE</div>
+      <nav class="primary-nav" aria-label="Navigation principale">
+        @for (item of navigation; track item.id) {
+          <button class="nav-link" [class.active]="activeView === item.id" [attr.aria-label]="item.label" [title]="item.label" (click)="navigate(item.id)">
+            <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span><span>{{ item.label }}</span>
+            @if (item.id === 'alertes' && alerts.length > 0) { <span class="nav-count">{{ alerts.length }}</span> }
+          </button>
+        }
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="api-status"><span class="status-pulse" [class.status-offline]="apiMessage"></span><span>{{ apiMessage ? 'API à vérifier' : 'API connectée' }}</span><span class="status-live">{{ apiMessage ? 'ERREUR' : 'EN LIGNE' }}</span></div>
+        <div class="profile-row">
+          <span class="avatar">{{ userInitials }}</span>
+          <span class="profile-copy"><strong>{{ userDisplayName }}</strong><small>Gestionnaire</small></span>
+          <button class="logout-button" title="Se déconnecter" aria-label="Se déconnecter" (click)="logout()">↗</button>
+        </div>
+      </div>
+    </aside>
+    <button class="nav-backdrop" type="button" aria-label="Fermer la navigation" [class.visible]="isMobileNavOpen" [attr.tabindex]="isMobileNavOpen ? 0 : -1" (click)="closeMobileNav()"></button>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-nav-toggle" type="button" aria-controls="primary-sidebar" [attr.aria-expanded]="isMobileNavOpen" [attr.aria-label]="isMobileNavOpen ? 'Fermer la navigation' : 'Ouvrir la navigation'" (click)="toggleMobileNav()"><span aria-hidden="true">☰</span></button>
+        <div class="mobile-brand brand-lockup">
+          <img class="brand-logo" src="/pyro-fetes-logo.png" alt="PYRO-FÊTES — Artifices & Illuminations">
+        </div>
+        <div class="breadcrumb"><span>Pyro-Fêtes</span><b>/</b><strong>{{ pageTitle }}</strong></div>
+        <div class="topbar-actions">
+          <div class="today-label">{{ dateLabel }}</div>
+          <button class="theme-toggle" type="button" [attr.aria-label]="isDarkTheme ? 'Activer le thème clair' : 'Activer le thème sombre'" [attr.aria-pressed]="isDarkTheme" (click)="toggleTheme()">Mode {{ isDarkTheme ? 'clair' : 'sombre' }}</button>
+          <button class="icon-button" title="Actualiser les données" aria-label="Actualiser les données" (click)="loadData()" [disabled]="isLoading">↻</button>
+          <button class="button button-primary topbar-cta" (click)="openMovement('entry')">Nouveau mouvement</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        @if (apiMessage) {
+          <div class="connection-banner" role="status"><span>!</span><div><strong>Une partie des données n’a pas pu être chargée.</strong><small>{{ apiMessage }}</small></div><button (click)="loadData()">Réessayer</button></div>
+        }
+
+        @if (activeView === 'dashboard') {
+          <section class="page-heading dashboard-heading">
+            <div><span class="eyebrow">{{ dateLabel }}</span><h1>État des stocks</h1><p>Quantités disponibles, dépôts et opérations enregistrées.</p></div>
+            <button class="button button-outline" (click)="navigate('catalogue')">Ouvrir le catalogue</button>
+          </section>
+          <section class="metric-grid dashboard-metrics" aria-label="Indicateurs clés">
+            <article class="metric-card metric-primary"><div class="metric-top"><span>Articles au catalogue</span></div><strong>{{ formatNumber(dashboard?.aggregatedStocks?.totalProductsCount) }}</strong><small>références enregistrées</small></article>
+            <article class="metric-card"><div class="metric-top"><span>Valeur au prix public</span></div><strong>{{ formatCurrency(dashboard?.aggregatedStocks?.totalEstimatedValueEur) }}</strong><small>estimation à partir des prix catalogue</small></article>
+            <article class="metric-card"><div class="metric-top"><span>NEC en stock</span></div><strong>{{ formatNumber(dashboard?.aggregatedStocks?.totalNecKg, 1) }} <small class="unit">kg</small></strong><small>matière active nette</small></article>
+            <article class="metric-card"><div class="metric-top"><span>Mouvements · 24 h</span></div><strong>{{ formatNumber(dashboard?.recentActivity?.movementsLast24h) }}</strong><small>opérations enregistrées</small></article>
+          </section>
+
+          <section class="dashboard-grid">
+            <article class="surface-card safety-card">
+              <div class="section-heading"><div><span class="eyebrow">STOCKS ET CAPACITÉS</span><h2>À contrôler</h2></div><button class="text-link" (click)="navigate('alertes')">Consulter les alertes <span>→</span></button></div>
+              <div class="safety-list">
+                <div class="safety-row"><div class="safety-copy"><strong>Articles sous le seuil défini</strong><small>À vérifier avant réapprovisionnement</small></div><span class="safety-value" [class.danger-value]="(dashboard?.safetyMetrics?.underThresholdCount ?? 0) > 0">{{ formatNumber(dashboard?.safetyMetrics?.underThresholdCount) }}</span></div>
+                <div class="safety-row"><div class="safety-copy"><strong>Dépôts proches de leur capacité</strong><small>Occupation supérieure à 90 %</small></div><span class="safety-value" [class.warning-value]="(dashboard?.safetyMetrics?.depotsNearSaturationCount ?? 0) > 0">{{ formatNumber(dashboard?.safetyMetrics?.depotsNearSaturationCount) }}</span></div>
+                <div class="safety-row"><div class="safety-copy"><strong>Produits arrivés à péremption</strong><small>À retirer du stock disponible</small></div><span class="safety-value" [class.danger-value]="(dashboard?.safetyMetrics?.expiredProductsCount ?? 0) > 0">{{ formatNumber(dashboard?.safetyMetrics?.expiredProductsCount) }}</span></div>
+              </div>
+              <div class="safety-footer">Indicateurs transmis par l’API</div>
+            </article>
+            <article class="surface-card warehouse-card">
+              <div class="section-heading"><div><span class="eyebrow">LOGISTIQUE</span><h2>Dépôts</h2></div><button class="text-link" (click)="navigate('stocks')">Voir les stocks <span>→</span></button></div>
+              @if (warehouses.length) {
+                <div class="warehouse-list">
+                  @for (warehouse of warehouses.slice(0, 4); track warehouse.id) {
+                    <div class="warehouse-row"><div class="warehouse-details"><strong>{{ warehouse.name }}</strong><small>{{ warehouse.address || 'Adresse non renseignée' }}</small><div class="capacity-track"><span [style.width.%]="warehouse.fillRatePercent ?? 0" [class.capacity-warning]="warehouse.isNearCapacity" [class.capacity-danger]="warehouse.isOverCapacity"></span></div></div><span class="capacity-label" [class.warning-value]="warehouse.isNearCapacity">{{ warehouse.fillRatePercent == null ? '—' : formatNumber(warehouse.fillRatePercent, 0) + '%' }}</span></div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-inline"><strong>Aucun dépôt configuré</strong><small>Ajoutez un dépôt pour suivre ses stocks et sa capacité.</small></div>
+              }
+            </article>
+          </section>
+
+          <section class="surface-card recent-card">
+            <div class="section-heading"><div><span class="eyebrow">DERNIÈRES ALERTES</span><h2>Alertes récentes</h2></div><button class="text-link" (click)="navigate('alertes')">Consulter les alertes <span>→</span></button></div>
+            @if (alerts.length) {
+              <div class="alert-preview-list">
+                @for (alert of alerts.slice(0, 3); track $index) {
+                  <div class="alert-preview"><div><strong>{{ alert.title }}</strong><small>{{ alert.message }}</small></div><span class="severity-tag" [class.severity-critical]="alert.severity === 'CRITICAL'">{{ alert.severity === 'CRITICAL' ? 'Critique' : 'À vérifier' }}</span></div>
+                }
+              </div>
+            } @else {
+              <div class="all-clear"><div><strong>Aucune alerte active</strong><small>Aucun seuil de stock ou de capacité n’est dépassé.</small></div></div>
+            }
+          </section>
+        }
+
+        @if (activeView === 'catalogue') {
+          <app-catalogue [products]="products" [families]="families" [brands]="brands" [effects]="effects" [colors]="colors" [suppliers]="suppliers" [purchaseOrders]="purchaseOrders" (saved)="loadData()" (movement)="openMovement('entry', $event)"></app-catalogue>
+        }
+
+        @if (activeView === 'catalogue' && false) {
+          <section class="page-heading"><div><span class="eyebrow">GESTION DES ARTICLES</span><h1>Catalogue <span class="heading-count">{{ formatNumber(filteredProducts.length) }}</span></h1><p>Retrouvez et consultez les références de votre catalogue pyrotechnique.</p></div><div class="heading-actions"><button class="button button-outline" (click)="openProductForm()"><span>＋</span> Nouveau produit</button><button class="button button-primary" (click)="openMovement('entry')"><span>＋</span> Enregistrer une entrée</button></div></section>
+          <section class="surface-card table-card">
+            <div class="table-toolbar"><div class="search-box"><span>⌕</span><input aria-label="Rechercher un produit" type="search" [(ngModel)]="searchTerm" placeholder="Rechercher une référence, un nom…"></div><span class="result-count">{{ filteredProducts.length }} résultat{{ filteredProducts.length === 1 ? '' : 's' }}</span></div>
+            @if (isLoading) { <div class="loading-state"><span class="spinner spinner-dark"></span> Chargement du catalogue…</div> }
+            @else if (filteredProducts.length) {
+              <div class="table-scroll"><table><thead><tr><th>PRODUIT</th><th>FAMILLE / MARQUE</th><th>CLASSIFICATION</th><th>STOCK TOTAL</th><th>PRIX DE VENTE</th><th></th></tr></thead><tbody>
+                @for (product of filteredProducts; track product.id) {
+                  <tr><td><div class="product-cell"><span class="product-thumb">✳</span><span><strong>{{ product.name }}</strong><small>{{ product.reference }}</small></span></div></td><td><span class="cell-main">{{ product.family?.nom || '—' }}</span><small class="cell-sub">{{ product.brand?.nom || 'Sans marque' }}</small></td><td><span class="classification-tag">{{ product.euClassification || '—' }}</span></td><td><span class="quantity-pill" [class.quantity-low]="product.quantityInStock <= 0">{{ formatNumber(product.quantityInStock) }} <small>unités</small></span></td><td class="price-cell">{{ formatCurrency(product.sellPrice) }}</td><td><button class="row-action" title="Créer un mouvement pour ce produit" aria-label="Créer un mouvement pour {{ product.name }}" (click)="openMovement('entry', product.id)">↗</button></td></tr>
+                }
+              </tbody></table></div>
+            } @else {
+              <div class="empty-state"><span class="empty-icon">▦</span><h3>{{ searchTerm ? 'Aucun résultat trouvé' : 'Votre catalogue est vide' }}</h3><p>{{ searchTerm ? 'Essayez avec un autre nom ou une autre référence.' : 'Les produits disponibles apparaîtront ici une fois chargés depuis l’API.' }}</p></div>
+            }
+          </section>
+        }
+
+        @if (activeView === 'stocks') {
+          <app-stock-management [stocks]="stocks" [warehouses]="warehouses" [isLoading]="isLoading" (changed)="loadData()"></app-stock-management>
+        }
+
+        @if (activeView === 'stocks' && false) {
+          <section class="page-heading"><div><span class="eyebrow">SUIVI LOGISTIQUE</span><h1>Stocks & dépôts</h1><p>Visualisez les quantités disponibles par article et par entrepôt.</p></div><button class="button button-primary" (click)="openMovement('entry')"><span>＋</span> Nouveau mouvement</button></section>
+          <section class="warehouse-summary-grid">
+            @for (warehouse of warehouses; track warehouse.id) {
+              <article class="warehouse-summary surface-card"><div class="summary-top"><span class="warehouse-symbol">⌂</span><span class="capacity-label" [class.warning-value]="warehouse.isNearCapacity">{{ warehouse.fillRatePercent == null ? 'Capacité non définie' : formatNumber(warehouse.fillRatePercent, 0) + ' % occupé' }}</span></div><h3>{{ warehouse.name }}</h3><p>{{ warehouse.address || 'Adresse non renseignée' }}</p><div class="capacity-track"><span [style.width.%]="warehouse.fillRatePercent ?? 0" [class.capacity-warning]="warehouse.isNearCapacity" [class.capacity-danger]="warehouse.isOverCapacity"></span></div><small>{{ formatNumber(warehouse.currentWeightKg, 1) }} kg{{ warehouse.maxCapacity ? ' / ' + formatNumber(warehouse.maxCapacity) + ' kg' : ' stockés' }}</small></article>
+            }
+          </section>
+          <section class="surface-card table-card stock-table-card">
+            <div class="section-heading table-section-heading"><div><span class="eyebrow">NIVEAUX DE STOCK</span><h2>Inventaire par dépôt</h2></div><div class="stock-total">{{ formatNumber(stocks.length) }} lignes de stock</div></div>
+            @if (isLoading) { <div class="loading-state"><span class="spinner spinner-dark"></span> Chargement des stocks…</div> }
+            @else if (stocks.length) {
+              <div class="table-scroll"><table><thead><tr><th>ARTICLE</th><th>DÉPÔT</th><th>QUANTITÉ</th><th>SEUIL D’ALERTE</th><th>ÉTAT</th><th></th></tr></thead><tbody>
+                @for (stock of stocks; track stock.articleId + '-' + stock.warehouseId) {
+                  <tr><td><div class="product-cell"><span class="product-thumb">✳</span><span><strong>{{ stock.product.name }}</strong><small>{{ stock.product.reference }}</small></span></div></td><td><span class="cell-main">{{ stock.warehouse.name }}</span></td><td><strong class="stock-number">{{ formatNumber(stock.quantityAvailable) }}</strong> <small class="cell-sub">unités</small></td><td>{{ stock.lowThreshold == null ? '—' : formatNumber(stock.lowThreshold) }}</td><td><span class="stock-state" [class.state-critical]="stockStatus(stock) === 'critical'" [class.state-low]="stockStatus(stock) === 'low'" [class.state-ok]="stockStatus(stock) === 'ok'"><i></i>{{ stockStatus(stock) === 'critical' ? 'Rupture' : stockStatus(stock) === 'low' ? 'Stock bas' : 'Disponible' }}</span></td><td><button class="row-action" title="Mouvement de stock" aria-label="Mouvement de stock" (click)="openMovement('exit', stock.product.id, stock.warehouseId)">↗</button></td></tr>
+                }
+              </tbody></table></div>
+            } @else {
+              <div class="empty-state"><span class="empty-icon">▤</span><h3>Aucun stock disponible</h3><p>Les quantités par dépôt apparaîtront ici une fois synchronisées avec l’API.</p><button class="button button-outline" (click)="openMovement('entry')">Enregistrer une entrée</button></div>
+            }
+          </section>
+        }
+
+        @if (activeView === 'articles') {
+          <app-article-management [consumables]="consumables" [materials]="materials" [stocks]="stocks" (changed)="loadData()"></app-article-management>
+        }
+
+        @if (activeView === 'mouvements') {
+          <section class="page-heading"><div><span class="eyebrow">HISTORIQUE DU STOCK</span><h1>Mouvements de stock <span class="heading-count">{{ formatNumber(movements.length) }}</span></h1><p>Entrées, sorties et transferts enregistrés par dépôt.</p></div><button class="button button-primary" (click)="openMovement('entry')">Enregistrer une entrée</button></section>
+          <section class="surface-card table-card">
+            @if (isLoading) { <div class="loading-state"><span class="spinner spinner-dark"></span> Chargement de l’historique…</div> }
+            @else if (movements.length) {
+              <div class="table-scroll"><table><thead><tr><th>OPÉRATION</th><th>ARTICLE</th><th>QUANTITÉ</th><th>DÉPART</th><th>DESTINATION</th><th>DATE</th></tr></thead><tbody>
+                @for (movement of movements; track movement.id) {
+                  <tr><td><span class="movement-type" [class.movement-entry]="movement.type === 'ENTRY'" [class.movement-exit]="movement.type === 'EXIT'" [class.movement-transfer]="movement.type === 'TRANSFER'">{{ movementLabel(movement.type) }}</span><small class="cell-sub">#{{ movement.id }}</small></td><td><div class="product-cell"><span class="product-thumb">✳</span><span><strong>{{ movementProductName(movement) }}</strong><small>Article #{{ movement.articleId }}</small></span></div></td><td><strong class="stock-number">{{ formatNumber(movement.quantity) }}</strong> <small class="cell-sub">unités</small></td><td>{{ movementWarehouseName(movement.sourceWarehouseId) }}</td><td>{{ movementWarehouseName(movement.targetWarehouseId) }}</td><td>{{ formatDate(movement.executedAt) }}</td></tr>
+                }
+              </tbody></table></div>
+            } @else {
+              <div class="empty-state"><span class="empty-icon">↔</span><h3>Aucun mouvement enregistré</h3><p>Les entrées, sorties et transferts apparaîtront ici.</p><button class="button button-primary" (click)="openMovement('entry')">Enregistrer un mouvement</button></div>
+            }
+          </section>
+        }
+
+        @if (activeView === 'inventaires') {
+          <section class="page-heading"><div><span class="eyebrow">COMPTAGE PHYSIQUE</span><h1>Inventaires</h1><p>Comparez les quantités relevées aux quantités enregistrées pour chaque dépôt.</p></div><div class="inventory-create"><select class="field-input" name="inventoryWarehouse" [(ngModel)]="selectedWarehouseId" aria-label="Dépôt à inventorier"><option [ngValue]="0" disabled>Choisir un dépôt</option>@for (warehouse of warehouses; track warehouse.id) { <option [ngValue]="warehouse.id">{{ warehouse.name }}</option> }</select><button class="button button-primary" [disabled]="isSavingInventory || !selectedWarehouseId" (click)="createInventory()">Nouvel inventaire</button></div></section>
+          @if (isLoading) { <section class="surface-card loading-state"><span class="spinner spinner-dark"></span> Chargement des inventaires…</section> }
+          @else if (inventories.length) {
+            <section class="inventory-list">
+              @for (inventory of inventories; track inventory.id) {
+                <article class="surface-card inventory-card">
+                  <header class="inventory-card-heading"><div><div class="inventory-title-line"><h2>Inventaire #{{ inventory.id }}</h2><span class="inventory-state" [class.inventory-complete]="isInventoryApplied(inventory.id)">{{ isInventoryApplied(inventory.id) ? 'Appliqué' : 'En cours' }}</span></div><p>{{ inventoryWarehouseName(inventory.warehouseId) }} <span>·</span> Créé le {{ formatDate(inventory.date) }}</p></div><div class="inventory-card-actions"><button class="button button-outline" type="button" (click)="exportInventory(inventory)">Exporter CSV</button><button class="button button-outline" [disabled]="!availableInventoryItems.length" (click)="openInventoryLine(inventory)">Ajouter un comptage</button><button class="button button-primary" [disabled]="!inventory.lines.length || isSavingInventory || isInventoryApplied(inventory.id)" (click)="applyInventory(inventory)">{{ isInventoryApplied(inventory.id) ? 'Inventaire appliqué' : 'Appliquer au stock' }}</button></div></header>
+                  @if (inventory.lines.length) {
+                    <div class="table-scroll inventory-lines"><table><thead><tr><th>ARTICLE</th><th>STOCK THÉORIQUE</th><th>COMPTAGE</th><th>ÉCART</th></tr></thead><tbody>
+                      @for (line of inventory.lines; track line.articleId) {
+                        <tr><td><div class="product-cell"><span><strong>{{ line.productName }}</strong><small>{{ line.productReference }}</small></span></div></td><td>{{ formatNumber(line.theoreticalQuantity) }}</td><td><strong>{{ formatNumber(line.countedQuantity) }}</strong></td><td><span class="discrepancy" [class.discrepancy-positive]="line.discrepancy > 0" [class.discrepancy-negative]="line.discrepancy < 0">{{ line.discrepancy > 0 ? '+' : '' }}{{ formatNumber(line.discrepancy) }}</span></td></tr>
+                      }
+                    </tbody></table></div>
+                  } @else {
+                    <div class="inventory-empty-lines">Aucun comptage saisi. Ajoutez les quantités relevées pour commencer.</div>
+                  }
+                </article>
+              }
+            </section>
+          } @else {
+            <section class="surface-card empty-state"><h3>Aucun inventaire en cours</h3><p>Choisissez un dépôt pour ouvrir un inventaire et saisir les quantités relevées.</p></section>
+          }
+        }
+
+        @if (activeView === 'achats') {
+          <section class="page-heading"><div><span class="eyebrow">APPROVISIONNEMENT</span><h1>Commandes d’achat <span class="heading-count">{{ formatNumber(purchaseOrders.length) }}</span></h1><p>Suivez les commandes fournisseurs et les prix d’achat historiques.</p></div><button class="button button-primary" (click)="openPurchaseOrder()">Créer une commande</button></section>
+          @if (isLoading) { <section class="surface-card loading-state"><span class="spinner spinner-dark"></span> Chargement des commandes…</section> }
+          @else if (purchaseOrders.length) {
+            <section class="purchase-order-grid">
+              @for (order of purchaseOrders; track order.id) {
+                <article class="surface-card purchase-order-card"><header><div class="purchase-order-title"><strong>Commande #{{ order.id }}</strong><small>{{ order.supplierName }}</small></div><span class="purchase-order-date">{{ formatDate(order.date) }}</span></header><p class="purchase-order-label">{{ order.label || 'Commande fournisseur' }}</p><div class="order-lines">@for (line of order.lines; track line.articleId) { <div class="order-line"><span><strong>{{ line.name }}</strong><small>{{ line.reference }} · {{ formatNumber(line.quantity) }} unité{{ line.quantity > 1 ? 's' : '' }}</small></span><b>{{ line.historyPrice == null ? 'Prix non renseigné' : formatCurrency(line.historyPrice) }}</b></div> }</div><footer><span>{{ order.lines.length }} ligne{{ order.lines.length === 1 ? '' : 's' }}</span><strong>Valeur historique <b>{{ purchaseOrderTotal(order) === null ? '—' : formatCurrency(purchaseOrderTotal(order)) }}</b></strong></footer></article>
+              }
+            </section>
+          } @else {
+            <section class="surface-card empty-state"><h3>Aucune commande d’achat</h3><p>Enregistrez une commande fournisseur pour conserver les quantités et prix d’achat.</p><button class="button button-primary" (click)="openPurchaseOrder()">Créer une commande</button></section>
+          }
+        }
+
+        @if (activeView === 'alertes') {
+          <section class="page-heading"><div><span class="eyebrow">SEUILS ET CAPACITÉS</span><h1>Alertes <span class="heading-count">{{ alerts.length }}</span></h1><p>Articles sous leur seuil de stock et dépôts proches de leur capacité.</p></div><button class="button button-outline" (click)="loadData()" [disabled]="isLoading">Actualiser</button></section>
+          @if (alerts.length) {
+            <section class="alert-list-page">
+              @for (alert of alerts; track $index) {
+                <article class="alert-card surface-card"><div class="alert-content"><div class="alert-title-row"><h2>{{ alert.title }}</h2><span class="severity-tag" [class.severity-critical]="alert.severity === 'CRITICAL'">{{ alert.severity === 'CRITICAL' ? 'Critique' : 'À vérifier' }}</span></div><p>{{ alert.message }}</p><small>{{ alert.type === 'CAPACITY' ? 'CAPACITÉ DU DÉPÔT' : 'SEUIL DE STOCK' }}</small></div><button class="button button-outline alert-action" (click)="navigate('stocks')">Voir les stocks <span>→</span></button></article>
+              }
+            </section>
+          } @else {
+            <section class="surface-card alert-empty"><h2>Aucune alerte en cours</h2><p>Aucun seuil de stock ou de capacité ne nécessite d’intervention.</p><button class="button button-outline" (click)="navigate('stocks')">Consulter les stocks <span>→</span></button></section>
+          }
+        }
+        @if (activeView === 'utilisateurs') {
+          <app-user-management [currentUser]="currentUser"></app-user-management>
+        }
+        <footer class="page-footer">
+          <a class="footer-brand" href="/" aria-label="Accueil Pyro-Fêtes"><img class="footer-logo" src="/pyro-fetes-logo.png" alt=""></a>
+          <div class="footer-copy"><strong>Pyro-Fêtes</strong><span>Gestion des stocks et de la logistique</span></div>
+          <div class="footer-status" [class.footer-status-offline]="apiMessage" role="status"><span class="footer-status-mark" aria-hidden="true"></span><span>{{ apiMessage ? 'Connexion API à vérifier' : 'API connectée' }}</span></div>
+          <small class="footer-copyright">© 2026 Pyro-Fêtes</small>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  @if (movementModalOpen) {
+    <div class="modal-backdrop" (click)="movementModalOpen = false">
+      <section class="movement-modal" role="dialog" aria-modal="true" aria-labelledby="movement-title" (click)="$event.stopPropagation()">
+        <div class="modal-heading"><div><span class="eyebrow">MOUVEMENT DE STOCK</span><h2 id="movement-title">{{ movementType === 'entry' ? 'Nouvelle entrée' : movementType === 'exit' ? 'Nouvelle sortie' : 'Transfert entre dépôts' }}</h2></div><button class="modal-close" aria-label="Fermer" (click)="movementModalOpen = false">×</button></div>
+        <p class="modal-description">{{ movementType === 'entry' ? 'Consignez la quantité réceptionnée dans le dépôt choisi.' : movementType === 'exit' ? 'Consignez la quantité retirée du dépôt sélectionné.' : 'Indiquez les dépôts de départ et d’arrivée, puis la quantité transférée.' }}</p>
+        <div class="movement-switch"><button [class.selected]="movementType === 'entry'" (click)="movementType = 'entry'">Entrée</button><button [class.selected]="movementType === 'exit'" (click)="movementType = 'exit'">Sortie</button><button [class.selected]="movementType === 'transfer'" (click)="movementType = 'transfer'">Transfert</button></div>
+        <form (ngSubmit)="saveMovement()">
+          <label class="field-label" for="movement-product">Produit</label>
+          <select id="movement-product" class="field-input" name="productId" [(ngModel)]="movementProductId" required>
+            @for (product of products; track product.id) { <option [ngValue]="product.id">{{ product.reference }} — {{ product.name }}</option> }
+          </select>
+          @if (movementType === 'transfer') {
+            <label class="field-label" for="movement-source-warehouse">Dépôt de départ</label>
+            <select id="movement-source-warehouse" class="field-input" name="sourceWarehouseId" [(ngModel)]="movementSourceWarehouseId" required>@for (warehouse of warehouses; track warehouse.id) { <option [ngValue]="warehouse.id">{{ warehouse.name }}</option> }</select>
+            <label class="field-label" for="movement-target-warehouse">Dépôt d’arrivée</label>
+            <select id="movement-target-warehouse" class="field-input" name="targetWarehouseId" [(ngModel)]="movementTargetWarehouseId" required>@for (warehouse of warehouses; track warehouse.id) { <option [ngValue]="warehouse.id" [disabled]="warehouse.id === movementSourceWarehouseId">{{ warehouse.name }}</option> }</select>
+          } @else {
+            <label class="field-label" for="movement-warehouse">Dépôt</label>
+            <select id="movement-warehouse" class="field-input" name="warehouseId" [(ngModel)]="movementWarehouseId" required>@for (warehouse of warehouses; track warehouse.id) { <option [ngValue]="warehouse.id">{{ warehouse.name }}</option> }</select>
+          }
+          <label class="field-label" for="movement-quantity">Quantité</label>
+          <input id="movement-quantity" class="field-input" type="number" name="quantity" [(ngModel)]="movementQuantity" min="1" step="1" required>
+          @if (!products.length || !warehouses.length) { <p class="form-hint">Un produit et un dépôt doivent être disponibles pour enregistrer un mouvement.</p> }
+          <div class="modal-actions"><button class="button button-outline" type="button" (click)="movementModalOpen = false">Annuler</button><button class="button button-primary" type="submit" [disabled]="isSavingMovement || !products.length || !warehouses.length || (movementType === 'transfer' && (warehouses.length < 2 || movementSourceWarehouseId === movementTargetWarehouseId))">{{ isSavingMovement ? 'Enregistrement…' : 'Confirmer le mouvement' }}</button></div>
+        </form>
+      </section>
+    </div>
+  }
+  @if (inventoryLineModalOpen && activeInventory) {
+    <div class="modal-backdrop" (click)="inventoryLineModalOpen = false"><section class="movement-modal" role="dialog" aria-modal="true" aria-labelledby="count-title" (click)="$event.stopPropagation()"><div class="modal-heading"><div><span class="eyebrow">INVENTAIRE #{{ activeInventory.id }}</span><h2 id="count-title">Saisir un comptage</h2></div><button class="modal-close" aria-label="Fermer" (click)="inventoryLineModalOpen = false">×</button></div><p class="modal-description">{{ inventoryWarehouseName(activeInventory.warehouseId) }} · La quantité théorique est enregistrée automatiquement.</p><form (ngSubmit)="saveInventoryLine()"><label class="field-label" for="count-product">Article</label><select id="count-product" class="field-input" name="countItemKey" [(ngModel)]="countItemKey" (ngModelChange)="selectInventoryItem($event)" required>@for (item of availableInventoryItems; track item.key) { <option [value]="item.key">{{ item.label }}</option> }</select><label class="field-label" for="count-quantity">Quantité comptée</label><input id="count-quantity" class="field-input" type="number" name="countedQuantity" [(ngModel)]="countedQuantity" min="0" step="1" required><div class="modal-actions"><button class="button button-outline" type="button" (click)="inventoryLineModalOpen = false">Annuler</button><button class="button button-primary" type="submit" [disabled]="isSavingInventoryLine || !availableInventoryItems.length">{{ isSavingInventoryLine ? 'Enregistrement…' : 'Ajouter le comptage' }}</button></div></form></section></div>
+  }
+  @if (purchaseOrderModalOpen) {
+    <div class="modal-backdrop" (click)="purchaseOrderModalOpen = false"><section class="movement-modal" role="dialog" aria-modal="true" aria-labelledby="purchase-title" (click)="$event.stopPropagation()"><div class="modal-heading"><div><span class="eyebrow">APPROVISIONNEMENT</span><h2 id="purchase-title">Nouvelle commande</h2></div><button class="modal-close" aria-label="Fermer" (click)="purchaseOrderModalOpen = false">×</button></div><p class="modal-description">Créez une commande avec un fournisseur et un article de votre catalogue.</p><form (ngSubmit)="savePurchaseOrder()"><label class="field-label" for="purchase-supplier">Fournisseur</label><select id="purchase-supplier" class="field-input" name="purchaseSupplierId" [(ngModel)]="purchaseSupplierId" required>@for (supplier of suppliers; track supplier.id) { <option [ngValue]="supplier.id">{{ supplier.nom }}</option> }</select><label class="field-label" for="purchase-article">Article</label><select id="purchase-article" class="field-input" name="purchaseArticleId" [(ngModel)]="purchaseArticleId" required>@for (article of availableArticles; track article.articleId) { <option [ngValue]="article.articleId">{{ article.product.reference }} — {{ article.product.name }}</option> }</select><label class="field-label" for="purchase-label">Libellé (facultatif)</label><input id="purchase-label" class="field-input" type="text" name="purchaseLabel" [(ngModel)]="purchaseLabel" placeholder="Ex. Réassort saison estivale"><label class="field-label" for="purchase-quantity">Quantité</label><input id="purchase-quantity" class="field-input" type="number" name="purchaseQuantity" [(ngModel)]="purchaseQuantity" min="1" step="1" required><label class="field-label" for="purchase-price">Prix d’achat unitaire (€), facultatif</label><input id="purchase-price" class="field-input" type="number" name="purchaseHistoryPrice" [(ngModel)]="purchaseHistoryPrice" min="0" step="0.01" placeholder="Non renseigné"><p class="form-hint">La sélection d’article se base sur les références présentes dans les stocks.</p><div class="modal-actions"><button class="button button-outline" type="button" (click)="purchaseOrderModalOpen = false">Annuler</button><button class="button button-primary" type="submit" [disabled]="isSavingPurchaseOrder || !suppliers.length || !availableArticles.length">{{ isSavingPurchaseOrder ? 'Création…' : 'Créer la commande' }}</button></div></form></section></div>
+  }
+  @if (productModalOpen) {
+    <div class="modal-backdrop" (click)="productModalOpen = false"><section class="movement-modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-title" (click)="$event.stopPropagation()"><div class="modal-heading"><div><span class="eyebrow">CATALOGUE PYROTECHNIQUE</span><h2 id="product-title">Ajouter un produit</h2></div><button class="modal-close" aria-label="Fermer" (click)="productModalOpen = false">×</button></div><p class="modal-description">Renseignez les informations réglementaires et commerciales de la référence.</p><form (ngSubmit)="saveProduct()"><div class="product-form-grid"><div class="form-span-two"><label class="field-label" for="product-name">Nom du produit</label><input id="product-name" class="field-input" type="text" name="productName" [(ngModel)]="newProduct.name" required></div><div><label class="field-label" for="product-reference">Référence</label><input id="product-reference" class="field-input" type="text" name="productReference" [(ngModel)]="newProduct.reference" required></div><div><label class="field-label" for="product-family">Famille</label><select id="product-family" class="field-input" name="productFamily" [(ngModel)]="newProduct.familyId" required>@for (family of families; track family.id) { <option [ngValue]="family.id">{{ family.nom }}</option> }</select></div><div><label class="field-label" for="product-classification">Classification</label><select id="product-classification" class="field-input" name="productClassification" [(ngModel)]="newProduct.euClassification" required><option>F1</option><option>F2</option><option>F3</option><option>F4</option><option>T1</option><option>T2</option></select></div><div><label class="field-label" for="product-brand">Marque (facultatif)</label><select id="product-brand" class="field-input" name="productBrand" [(ngModel)]="newProduct.brandId"><option [ngValue]="0">Sans marque</option>@for (brand of brands; track brand.id) { <option [ngValue]="brand.id">{{ brand.nom }}</option> }</select></div><div><label class="field-label" for="product-duration">Durée (secondes)</label><input id="product-duration" class="field-input" type="number" name="productDuration" [(ngModel)]="newProduct.duration" min="1" step="1" required></div><div><label class="field-label" for="product-caliber">Calibre (mm)</label><input id="product-caliber" class="field-input" type="number" name="productCaliber" [(ngModel)]="newProduct.caliberMm" min="0.01" step="0.01" required></div><div><label class="field-label" for="product-approval">N° d’agrément</label><input id="product-approval" class="field-input" type="number" name="productApproval" [(ngModel)]="newProduct.approvalNumber" min="1" step="1" required></div><div><label class="field-label" for="product-weight">Masse (kg)</label><input id="product-weight" class="field-input" type="number" name="productWeight" [(ngModel)]="newProduct.weightKg" min="0.001" step="0.001" required></div><div><label class="field-label" for="product-nec">NEC (g)</label><input id="product-nec" class="field-input" type="number" name="productNec" [(ngModel)]="newProduct.necGrams" min="0" step="0.01" required></div><div><label class="field-label" for="product-price">Prix de vente (€)</label><input id="product-price" class="field-input" type="number" name="productPrice" [(ngModel)]="newProduct.sellPrice" min="0" step="0.01" required></div><div class="form-span-two"><label class="field-label" for="product-expiration">Date de péremption (facultatif)</label><input id="product-expiration" class="field-input" type="date" name="productExpiration" [(ngModel)]="newProduct.expirationDate"></div></div><div class="modal-actions"><button class="button button-outline" type="button" (click)="productModalOpen = false">Annuler</button><button class="button button-primary" type="submit" [disabled]="isSavingProduct || !families.length">{{ isSavingProduct ? 'Enregistrement…' : 'Ajouter au catalogue' }}</button></div></form></section></div>
+  }
+  @if (toastMessage) { <div class="toast" role="status"><span>✓</span>{{ toastMessage }}</div> }
+}

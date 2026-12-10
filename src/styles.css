@@ -1,1 +1,73 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
+
+:root {
+  color-scheme: light;
+  font-family: var(--pyro-font-body);
+  color: #2B2620;
+  background: #FBF6EC;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --pyro-gold: #C9971E;
+  --pyro-deep-gold: #9C7414;
+  --pyro-pale-gold: #F0DFB5;
+  --pyro-ink: #2B2620;
+  --pyro-ivory: #FBF6EC;
+  --pyro-stone: #6E6459;
+  --pyro-font-display: 'Cormorant Garamond', Georgia, serif;
+  --pyro-font-body: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --ink: var(--pyro-ink);
+  --muted: var(--pyro-stone);
+  --line: var(--pyro-pale-gold);
+  --surface: var(--theme-panel);
+  --purple: var(--pyro-gold);
+  --orange: var(--pyro-deep-gold);
+  --theme-page: var(--pyro-ivory);
+  --theme-panel: var(--pyro-ivory);
+  --theme-raised: var(--pyro-ivory);
+  --theme-text: var(--pyro-ink);
+  --theme-muted: var(--pyro-stone);
+  --theme-border: var(--pyro-pale-gold);
+  --theme-action: var(--pyro-gold);
+  --theme-accent: var(--pyro-deep-gold);
+}
+
+* { box-sizing: border-box; }
+html, body { min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; background: var(--theme-page); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .62; }
+:focus-visible { outline: 3px solid var(--pyro-deep-gold) !important; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+::selection { color: var(--pyro-ink); background: var(--pyro-pale-gold); }
+
+app-root * { font-family: var(--pyro-font-body) !important; }
+app-root :is(h1, h2, h3, .metric-card > strong, .safety-value, .footer-copy strong) {
+  font-family: var(--pyro-font-display) !important;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --theme-page: #38332D;
+  --theme-panel: #423C35;
+  --theme-raised: #4B443C;
+  --theme-text: #DAD2C5;
+  --theme-muted: #B7AA98;
+  --theme-border: #655B4D;
+  --theme-action: #B58A36;
+  --theme-accent: #B99A58;
+  --ink: var(--theme-text);
+  --muted: var(--theme-muted);
+  --line: var(--theme-border);
+  --surface: var(--theme-panel);
+  color: var(--theme-text);
+  background: var(--theme-page);
+}

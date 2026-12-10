@@ -1,0 +1,54 @@
+<section class="user-page">
+  <header class="user-heading">
+    <div><span class="user-eyebrow">COMPTES ET RÔLES</span><h1>Utilisateurs <span class="user-count">{{ users.length }}</span></h1><p>Créez les comptes de l’équipe et définissez leurs rôles.</p></div>
+    <div class="user-heading-actions"><button class="user-button user-secondary" type="button" (click)="loadUsers()" [disabled]="isLoading">↻ Actualiser</button><button class="user-button user-primary" type="button" (click)="openCreate()">Nouvel utilisateur</button></div>
+  </header>
+
+  @if (successMessage) { <p class="user-success" role="status">{{ successMessage }}</p> }
+  @if (errorMessage && !modalOpen && !pendingDeleteUser) { <p class="user-error" role="alert">{{ errorMessage }} <button type="button" (click)="loadUsers()">Réessayer</button></p> }
+
+  <section class="user-panel">
+    <div class="user-toolbar"><div class="user-summary"><span><strong>{{ users.length }} compte{{ users.length === 1 ? '' : 's' }}</strong><small>Comptes de l’équipe Pyro-Fêtes</small></span></div><label class="user-search">⌕ <input type="search" [(ngModel)]="searchTerm" placeholder="Nom, e-mail ou rôle…" aria-label="Rechercher un utilisateur"></label></div>
+    @if (isLoading) {
+      <div class="user-loading"><span class="user-spinner"></span> Chargement des utilisateurs…</div>
+    } @else if (filteredUsers.length) {
+      <div class="user-table-scroll"><table><thead><tr><th>UTILISATEUR</th><th>ADRESSE E-MAIL</th><th>RÔLES</th><th>COMPTE</th><th></th></tr></thead><tbody>
+        @for (user of filteredUsers; track user.id) {
+          <tr>
+            <td><div class="user-identity"><span class="user-avatar">{{ user.firstName[0] || user.email[0] || '?' }}{{ user.lastName[0] || '' }}</span><span><strong>{{ user.firstName }} {{ user.lastName }}</strong><small>#{{ user.id }}</small></span></div></td>
+            <td>{{ user.email }}</td>
+            <td><div class="user-role-list">@for (role of user.roles; track role) { <span class="user-role">{{ role }}</span> } @empty { <span class="user-no-role">Aucun rôle attribué</span> }</div></td>
+            <td>@if (isCurrentUser(user)) { <span class="user-self">Votre compte</span> } @else { <span class="user-active"><i></i> Actif</span> }</td>
+            <td><div class="user-row-actions"><button class="user-action" type="button" title="Modifier {{ user.email }}" aria-label="Modifier {{ user.email }}" (click)="openEdit(user)">✎</button><button class="user-action user-delete" type="button" title="Supprimer {{ user.email }}" aria-label="Supprimer {{ user.email }}" [disabled]="isCurrentUser(user) || deletingUserId !== null" (click)="requestDelete(user)">×</button></div></td>
+          </tr>
+        }
+      </tbody></table></div>
+    } @else {
+      <div class="user-empty"><h2>{{ searchTerm ? 'Aucun utilisateur trouvé' : 'Aucun compte utilisateur' }}</h2><p>{{ searchTerm ? 'Essayez un autre nom, e-mail ou rôle.' : 'Les comptes créés pour votre équipe apparaîtront ici.' }}</p>@if (!searchTerm) { <button class="user-button user-primary" type="button" (click)="openCreate()">Créer le premier compte</button> }</div>
+    }
+    <footer class="user-panel-footer">La suppression est refusée par l’API si le compte est lié à des mouvements ou à des inventaires.</footer>
+  </section>
+
+  @if (modalOpen) {
+    <div class="user-backdrop" (click)="modalOpen = false"><section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title" (click)="$event.stopPropagation()">
+      <header class="user-modal-heading"><div><span class="user-eyebrow">ÉQUIPE PYRO-FÊTES</span><h2 id="user-modal-title">{{ editingUserId ? 'Modifier le compte' : 'Créer un utilisateur' }}</h2></div><button type="button" aria-label="Fermer" (click)="modalOpen = false">×</button></header>
+      @if (errorMessage) { <p class="user-error" role="alert">{{ errorMessage }}</p> }
+      <form (ngSubmit)="saveUser()">
+        <div class="user-form-grid"><label>Prénom<input name="firstName" [(ngModel)]="form.firstName" required maxlength="100" autocomplete="given-name"></label><label>Nom<input name="lastName" [(ngModel)]="form.lastName" required maxlength="100" autocomplete="family-name"></label></div>
+        <label>Adresse e-mail<input name="email" [(ngModel)]="form.email" type="email" required maxlength="254" autocomplete="email"></label>
+        @if (!editingUserId) { <label>Mot de passe<input name="password" [(ngModel)]="form.password" type="password" required minlength="8" autocomplete="new-password"><small>Au moins 8 caractères.</small></label> }
+        <fieldset class="user-role-fieldset"><legend>Rôles</legend>@if (roles.length) { <div class="user-role-options">@for (role of roles; track role.id) { <label><input type="checkbox" [checked]="form.roleIds.includes(role.id)" (change)="toggleRole(role.id, $event)"><span><strong>{{ role.label }}</strong><small>Détermine les fonctions accessibles à ce compte.</small></span></label> }</div> } @else { <p class="user-no-role">Aucun rôle disponible dans l’API.</p> }</fieldset>
+        <footer class="user-modal-actions"><button class="user-button user-secondary" type="button" (click)="modalOpen = false">Annuler</button><button class="user-button user-primary" type="submit" [disabled]="isSaving">{{ isSaving ? 'Enregistrement…' : editingUserId ? 'Enregistrer' : 'Créer le compte' }}</button></footer>
+      </form>
+    </section></div>
+  }
+
+  @if (pendingDeleteUser) {
+    <div class="user-backdrop" (click)="pendingDeleteUser = null"><section class="user-modal user-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-user-title" (click)="$event.stopPropagation()">
+      <header class="user-modal-heading"><div><span class="user-eyebrow">SUPPRESSION DE COMPTE</span><h2 id="delete-user-title">Confirmer la suppression</h2></div><button type="button" aria-label="Fermer" (click)="pendingDeleteUser = null">×</button></header>
+      @if (errorMessage) { <p class="user-error" role="alert">{{ errorMessage }}</p> }
+      <p class="user-confirm-copy">Supprimer le compte de <strong>{{ pendingDeleteUser.firstName }} {{ pendingDeleteUser.lastName }}</strong> ({{ pendingDeleteUser.email }}) ? Cette action est définitive.</p>
+      <footer class="user-modal-actions"><button class="user-button user-secondary" type="button" (click)="pendingDeleteUser = null">Annuler</button><button class="user-button user-danger" type="button" (click)="confirmDelete()" [disabled]="deletingUserId !== null">{{ deletingUserId !== null ? 'Suppression…' : 'Supprimer le compte' }}</button></footer>
+    </section></div>
+  }
+</section>

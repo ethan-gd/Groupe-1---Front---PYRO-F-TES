@@ -1,0 +1,57 @@
+<section class="stock-page">
+  <header class="stock-heading">
+    <div><span class="stock-eyebrow">QUANTITÉS ET CAPACITÉS</span><h1>Stocks et dépôts</h1><p>Quantités disponibles, seuils d’alerte et capacité des dépôts.</p></div>
+    <button class="stock-button stock-primary" type="button" (click)="createWarehouse()">Ajouter un dépôt</button>
+  </header>
+
+  <section class="depot-grid">
+    @for (warehouse of warehouses; track warehouse.id) {
+      <article class="depot-card">
+        <div class="depot-top"><button type="button" class="depot-edit" [attr.aria-label]="'Modifier le dépôt ' + warehouse.name" (click)="editWarehouse(warehouse)">Modifier</button></div>
+        <h2>{{ warehouse.name }}</h2><p>{{ warehouse.address || 'Adresse non renseignée' }}</p>
+        <div class="depot-meter"><span [style.width.%]="warehouse.fillRatePercent ?? 0" [class.warning]="warehouse.isNearCapacity" [class.danger]="warehouse.isOverCapacity"></span></div>
+        <footer><span>{{ formatNumber(warehouse.currentWeightKg, 1) }} kg stockés</span><strong>{{ warehouse.fillRatePercent == null ? '—' : formatNumber(warehouse.fillRatePercent, 0) + ' %' }}</strong></footer>
+        <small>Capacité {{ formatNumber(warehouse.maxCapacity) }} kg · seuil d’alerte {{ formatNumber(warehouse.lowThreshold) }} unités</small>
+      </article>
+    } @empty {
+      <article class="depot-empty"><strong>Aucun dépôt configuré</strong><span>Ajoutez un entrepôt pour commencer la gestion des stocks.</span></article>
+    }
+  </section>
+
+  <section class="stock-panel">
+    <header class="stock-panel-heading"><div><span class="stock-eyebrow">NIVEAUX DE STOCK</span><h2>Inventaire par dépôt</h2></div><strong>{{ formatNumber(stocks.length) }} lignes</strong></header>
+    <div class="stock-filters"><label>⌕ <input type="search" [(ngModel)]="searchTerm" placeholder="Rechercher un article ou dépôt" aria-label="Rechercher un stock"></label><select [(ngModel)]="warehouseFilter" aria-label="Filtrer par dépôt"><option value="">Tous les dépôts</option>@for (warehouse of warehouses; track warehouse.id) { <option [value]="warehouse.id">{{ warehouse.name }}</option> }</select></div>
+    @if (isLoading) {
+      <div class="stock-empty">Chargement des stocks…</div>
+    } @else if (filteredStocks.length) {
+      <div class="stock-table-scroll"><table><thead><tr><th>ARTICLE</th><th>DÉPÔT</th><th>QUANTITÉ</th><th>SEUIL</th><th>ÉTAT</th><th>MOUVEMENT</th></tr></thead><tbody>
+        @for (stock of filteredStocks; track stock.articleId + '-' + stock.warehouseId) {
+          <tr><td><strong>{{ stock.product.name }}</strong><small>{{ stock.product.reference }}</small></td><td>{{ stock.warehouse.name }}</td><td><strong>{{ formatNumber(stock.quantityAvailable) }}</strong> unités</td><td>{{ stock.lowThreshold == null ? '—' : formatNumber(stock.lowThreshold) }}</td><td><span class="stock-status" [class.status-critical]="status(stock) === 'critical'" [class.status-low]="status(stock) === 'low'">{{ status(stock) === 'critical' ? 'Rupture' : status(stock) === 'low' ? 'Stock bas' : 'Disponible' }}</span></td><td><div class="stock-row-actions"><button type="button" (click)="openMovement(stock, 'entry')">Entrée</button><button type="button" (click)="openMovement(stock, 'exit')">Sortie</button><button type="button" [disabled]="warehouses.length < 2" (click)="openMovement(stock, 'transfer')">Transfert</button></div></td></tr>
+        }
+      </tbody></table></div>
+    } @else {
+      <div class="stock-empty"><strong>{{ stocks.length ? 'Aucun résultat pour ce filtre' : 'Aucune ligne de stock enregistrée' }}</strong><span>Les articles enregistrés apparaissent après leur premier mouvement.</span></div>
+    }
+    <footer class="stock-note">Le seuil d’alerte est défini au niveau du dépôt. Les entrées, sorties et transferts sont historisés par l’API.</footer>
+  </section>
+
+  @if (warehouseModalOpen) {
+    <div class="stock-backdrop" (click)="warehouseModalOpen = false"><section class="stock-modal" role="dialog" aria-modal="true" aria-labelledby="warehouse-modal-title" (click)="$event.stopPropagation()">
+      <header><div><span class="stock-eyebrow">CONFIGURATION LOGISTIQUE</span><h2 id="warehouse-modal-title">{{ selectedWarehouse ? 'Modifier le dépôt' : 'Ajouter un dépôt' }}</h2></div><button type="button" aria-label="Fermer" (click)="warehouseModalOpen = false">×</button></header>
+      @if (message) { <p class="stock-message" role="alert">{{ message }}</p> }
+      <form (ngSubmit)="saveWarehouse()"><label>Nom du dépôt<input name="warehouseName" [(ngModel)]="warehouseForm.name" required maxlength="120"></label><label>Adresse<input name="warehouseAddress" [(ngModel)]="warehouseForm.address" maxlength="240"></label><div class="stock-form-row"><label>Capacité maximale (kg)<input name="warehouseCapacity" type="number" [(ngModel)]="warehouseForm.maxCapacity" min="1" step="1" required></label><label>Seuil d’alerte (unités)<input name="warehouseThreshold" type="number" [(ngModel)]="warehouseForm.lowThreshold" min="0" step="1" required></label></div><p class="stock-help">En modifiant le seuil, vous l’appliquez à l’ensemble des articles de ce dépôt.</p><footer><button class="stock-button stock-secondary" type="button" (click)="warehouseModalOpen = false">Annuler</button><button class="stock-button stock-primary" type="submit" [disabled]="isSaving">{{ isSaving ? 'Enregistrement…' : 'Enregistrer' }}</button></footer></form>
+    </section></div>
+  }
+
+  @if (movementModalOpen && selectedStock) {
+    <div class="stock-backdrop" (click)="movementModalOpen = false"><section class="stock-modal" role="dialog" aria-modal="true" aria-labelledby="movement-modal-title" (click)="$event.stopPropagation()">
+      <header><div><span class="stock-eyebrow">MOUVEMENT DE STOCK</span><h2 id="movement-modal-title">{{ movementType === 'entry' ? 'Entrée' : movementType === 'exit' ? 'Sortie' : 'Transfert' }}</h2><p>{{ selectedStock.product.name }} · {{ selectedStock.product.reference }}</p></div><button type="button" aria-label="Fermer" (click)="movementModalOpen = false">×</button></header>
+      @if (message) { <p class="stock-message" role="alert">{{ message }}</p> }
+      <form (ngSubmit)="saveMovement()"><div class="movement-tabs"><button type="button" [class.active]="movementType === 'entry'" (click)="movementType = 'entry'">Entrée</button><button type="button" [class.active]="movementType === 'exit'" (click)="movementType = 'exit'">Sortie</button><button type="button" [class.active]="movementType === 'transfer'" [disabled]="warehouses.length < 2" (click)="movementType = 'transfer'">Transfert</button></div>
+        @if (movementType === 'transfer') { <div class="stock-form-row"><label>Depuis<select name="sourceWarehouse" [(ngModel)]="sourceWarehouseId">@for (warehouse of warehouses; track warehouse.id) { <option [ngValue]="warehouse.id">{{ warehouse.name }}</option> }</select></label><label>Vers<select name="targetWarehouse" [(ngModel)]="targetWarehouseId">@for (warehouse of warehouses; track warehouse.id) { @if (warehouse.id !== sourceWarehouseId) { <option [ngValue]="warehouse.id">{{ warehouse.name }}</option> } }</select></label></div> }
+        @else { <label>Dépôt<select name="movementWarehouse" [(ngModel)]="movementWarehouseId">@for (warehouse of warehouses; track warehouse.id) { <option [ngValue]="warehouse.id">{{ warehouse.name }}</option> }</select></label> }
+        <label>Quantité<input name="movementQuantity" type="number" [(ngModel)]="quantity" min="1" step="1" required></label><footer><button class="stock-button stock-secondary" type="button" (click)="movementModalOpen = false">Annuler</button><button class="stock-button stock-primary" type="submit" [disabled]="isSaving || quantity < 1">{{ isSaving ? 'Enregistrement…' : 'Valider le mouvement' }}</button></footer>
+      </form>
+    </section></div>
+  }
+</section>

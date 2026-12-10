@@ -1,0 +1,30 @@
+<section class="article-page">
+  <header class="article-heading"><div><span class="article-eyebrow">ARTICLES DE STOCK</span><h1>Consommables et matériel</h1><p>Articles suivis par référence ou numéro de série.</p></div><div class="article-actions"><button class="article-button article-secondary" type="button" (click)="openCreate('consumable')">Nouveau consommable</button><button class="article-button article-primary" type="button" (click)="openCreate('material')">Nouveau matériel</button></div></header>
+  @if (successMessage) { <p class="article-success" role="status">{{ successMessage }}</p> }
+  <section class="article-panel">
+    <div class="article-toolbar"><div class="article-tabs"><button type="button" [class.active]="activeType === 'consumable'" (click)="activeType = 'consumable'">Consommables <span>{{ consumables.length }}</span></button><button type="button" [class.active]="activeType === 'material'" (click)="activeType = 'material'">Matériel <span>{{ materials.length }}</span></button></div><label class="article-search">⌕ <input type="search" [(ngModel)]="searchTerm" placeholder="Nom, référence, catégorie…" aria-label="Rechercher un article"></label></div>
+    @if (activeType === 'consumable') {
+      <div class="article-table-scroll"><table><thead><tr><th>RÉFÉRENCE</th><th>CONSOMMABLE</th><th>CATÉGORIE</th><th>UNITÉ</th><th>STOCK TOTAL</th></tr></thead><tbody>
+        @for (item of filteredConsumables; track item.id) { <tr><td class="article-reference">{{ item.reference }}</td><td><strong>{{ item.name }}</strong></td><td>{{ item.category || '—' }}</td><td>{{ item.unitOfMeasurement || '—' }}</td><td>{{ stockQuantity(item.reference) === null ? 'Non initialisé' : formatNumber(stockQuantity(item.reference)!) }}</td></tr> }
+        @empty { <tr><td class="article-empty" colspan="5">Aucun consommable ne correspond à la recherche.</td></tr> }
+      </tbody></table></div>
+    } @else {
+      <div class="article-table-scroll"><table><thead><tr><th>N° DE SÉRIE</th><th>MATÉRIEL</th><th>CATÉGORIE</th><th>STOCK TOTAL</th></tr></thead><tbody>
+        @for (item of filteredMaterials; track item.id) { <tr><td class="article-reference">{{ item.serialNumber }}</td><td><strong>{{ item.name }}</strong></td><td>{{ item.category || '—' }}</td><td>{{ stockQuantity(item.serialNumber) === null ? 'Non initialisé' : formatNumber(stockQuantity(item.serialNumber)!) }}</td></tr> }
+        @empty { <tr><td class="article-empty" colspan="4">Aucun matériel ne correspond à la recherche.</td></tr> }
+      </tbody></table></div>
+    }
+    <footer class="article-note">Les mouvements sur les articles déjà présents en stock se gèrent dans « Stocks & dépôts ». La création de cette fiche n’initialise pas automatiquement une ligne de stock.</footer>
+  </section>
+
+  @if (modalOpen) {
+    <div class="article-backdrop" (click)="modalOpen = false"><section class="article-modal" role="dialog" aria-modal="true" aria-labelledby="article-modal-title" (click)="$event.stopPropagation()">
+      <header><div><span class="article-eyebrow">NOUVELLE RÉFÉRENCE</span><h2 id="article-modal-title">{{ activeType === 'consumable' ? 'Créer un consommable' : 'Créer un matériel' }}</h2></div><button type="button" aria-label="Fermer" (click)="modalOpen = false">×</button></header>
+      @if (errorMessage) { <p class="article-error" role="alert">{{ errorMessage }}</p> }
+      <form (ngSubmit)="saveArticle()"><label>{{ activeType === 'consumable' ? 'Référence' : 'Numéro de série' }}<input name="articleReference" [(ngModel)]="form.reference" required maxlength="100"></label><label>Nom<input name="articleName" [(ngModel)]="form.name" required maxlength="160"></label><label>Catégorie<input name="articleCategory" [(ngModel)]="form.category" maxlength="100"></label>
+        @if (activeType === 'consumable') { <label>Unité de mesure<input name="articleUnit" [(ngModel)]="form.unitOfMeasurement" placeholder="pièce, mètre, litre…" maxlength="40"></label> }
+        <p class="article-help">Référence ajoutée au catalogue logistique, sans quantité initiale.</p><footer><button class="article-button article-secondary" type="button" (click)="modalOpen = false">Annuler</button><button class="article-button article-primary" type="submit" [disabled]="isSaving">{{ isSaving ? 'Enregistrement…' : 'Créer la fiche' }}</button></footer>
+      </form>
+    </section></div>
+  }
+</section>

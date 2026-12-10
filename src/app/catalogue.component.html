@@ -1,0 +1,78 @@
+<section class="catalogue-page">
+  <header class="catalogue-heading">
+    <div><span class="catalogue-eyebrow">RÉFÉRENCES PRODUITS</span><h1>Catalogue <span>{{ filteredProducts.length }}</span></h1><p>Caractéristiques, classification et médias des produits pyrotechniques.</p></div>
+    <div class="catalogue-actions">
+      <button class="catalogue-button catalogue-secondary" type="button" (click)="exportCsv()">Exporter CSV</button>
+      <label class="catalogue-button catalogue-secondary file-action" [class.disabled]="isImporting">{{ isImporting ? 'Import en cours…' : 'Importer CSV' }}<input type="file" accept=".csv,text/csv" [disabled]="isImporting" (change)="importCsv($event)"></label>
+      <button class="catalogue-button catalogue-primary" type="button" (click)="openCreate()">Nouveau produit</button>
+    </div>
+  </header>
+
+  @if (importMessage) { <p class="catalogue-feedback" role="status">{{ importMessage }}</p> }
+
+  <section class="catalogue-panel">
+    <div class="catalogue-filters">
+      <label class="catalogue-search"><span>⌕</span><input type="search" [(ngModel)]="searchTerm" placeholder="Nom, référence, famille, effet…" aria-label="Rechercher dans le catalogue"></label>
+      <select [(ngModel)]="familyFilter" aria-label="Filtrer par famille"><option value="">Toutes les familles</option>@for (family of families; track family.id) { <option [value]="family.id">{{ family.nom }}</option> }</select>
+      <select [(ngModel)]="brandFilter" aria-label="Filtrer par marque"><option value="">Toutes les marques</option>@for (brand of brands; track brand.id) { <option [value]="brand.id">{{ brand.nom }}</option> }</select>
+      <select [(ngModel)]="classificationFilter" aria-label="Filtrer par classification"><option value="">Toutes les classes</option>@for (classification of ['F1', 'F2', 'F3', 'F4', 'T1', 'T2']; track classification) { <option [value]="classification">{{ classification }}</option> }</select>
+      <select [(ngModel)]="supplierFilter" aria-label="Filtrer par fournisseur associé aux commandes"><option value="">Tous les fournisseurs</option>@for (supplier of suppliers; track supplier.id) { <option [value]="supplier.id">{{ supplier.nom }}</option> }</select>
+    </div>
+    <div class="catalogue-table-wrap">
+      <table class="catalogue-table">
+        <thead><tr><th>PRODUIT</th><th>FAMILLE · MARQUE</th><th>CLASSE</th><th>CARACTÉRISTIQUES</th><th>STOCK</th><th>PRIX PUBLIC</th><th>DERNIER FOURNISSEUR / ACHAT</th><th></th></tr></thead>
+        <tbody>
+          @for (product of filteredProducts; track product.id) {
+            <tr>
+              <td><div class="catalogue-product"><img [src]="product.images?.[0]?.url || '/pyro-fetes-logo.png'" [alt]="product.name" loading="lazy"><span><strong>{{ product.name }}</strong><small>{{ product.reference }}</small></span></div></td>
+              <td><strong>{{ product.family?.nom || '—' }}</strong><small>{{ product.brand?.nom || 'Sans marque' }}</small></td>
+              <td><span class="catalogue-class">{{ product.euClassification || '—' }}</span></td>
+              <td><span class="catalogue-spec">{{ formatNumber(product.duration) }} s · {{ formatNumber(product.caliberMm, 1) }} mm</span><small>NEC {{ formatNumber(product.necGrams, 1) }} g · {{ formatNumber(product.weightKg, 3) }} kg</small><small>{{ productEffects(product) }}{{ productColors(product) ? ' · ' + productColors(product) : '' }}</small></td>
+              <td><strong>{{ formatNumber(product.quantityInStock) }}</strong><small>unités</small></td>
+              <td>{{ formatCurrency(product.sellPrice) }}<small>{{ product.expirationDate ? 'Péremption ' + (product.expirationDate | date:'dd/MM/yyyy') : 'Sans péremption' }}</small></td>
+              <td><strong>{{ latestPurchase(product).supplierName || 'Aucun achat enregistré' }}</strong><small>{{ latestPurchase(product).historyPrice == null ? 'Prix d’achat non renseigné' : formatCurrency(latestPurchase(product).historyPrice) }}{{ latestPurchase(product).date ? ' · ' + (latestPurchase(product).date | date:'dd/MM/yyyy') : '' }}</small></td>
+              <td><div class="catalogue-row-actions"><button type="button" title="Modifier la fiche" [attr.aria-label]="'Modifier ' + product.name" (click)="openEdit(product)">✎</button><button type="button" title="Entrée de stock" [attr.aria-label]="'Créer un mouvement pour ' + product.name" (click)="movement.emit(product.id)">↗</button></div></td>
+            </tr>
+          } @empty {
+            <tr><td class="catalogue-empty" colspan="8">Aucun produit ne correspond aux filtres sélectionnés.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <footer class="catalogue-note">Le stock se met à jour par mouvements. Fournisseur et prix d’achat sont suivis dans les commandes.</footer>
+  </section>
+
+  @if (editorOpen) {
+    <div class="catalogue-backdrop" (click)="editorOpen = false">
+      <section class="catalogue-editor" role="dialog" aria-modal="true" aria-labelledby="product-editor-title" (click)="$event.stopPropagation()">
+        <header class="editor-heading"><div><span class="catalogue-eyebrow">FICHE PRODUIT</span><h2 id="product-editor-title">{{ editingProduct ? 'Modifier le produit' : 'Nouveau produit' }}</h2></div><button type="button" class="editor-close" aria-label="Fermer" (click)="editorOpen = false">×</button></header>
+        @if (editorError) { <p class="editor-error" role="alert">{{ editorError }}</p> }
+        <form (ngSubmit)="saveProduct()">
+          <div class="editor-fields">
+            <label>Nom du produit<input name="name" [(ngModel)]="form.name" required maxlength="160"></label>
+            <label>Référence<input name="reference" [(ngModel)]="form.reference" required maxlength="80"></label>
+            <label>Classification européenne<select name="classification" [(ngModel)]="form.euClassification" required>@for (classification of ['F1', 'F2', 'F3', 'F4', 'T1', 'T2']; track classification) { <option [value]="classification">{{ classification }}</option> }</select></label>
+            <label>Famille<select name="familyId" [(ngModel)]="form.familyId" required><option [ngValue]="0" disabled>Choisir une famille</option>@for (family of families; track family.id) { <option [ngValue]="family.id">{{ family.nom }}</option> }</select></label>
+            <label>Marque<select name="brandId" [(ngModel)]="form.brandId"><option [ngValue]="0">Sans marque</option>@for (brand of brands; track brand.id) { <option [ngValue]="brand.id">{{ brand.nom }}</option> }</select></label>
+            <label>Durée de l’effet (s)<input name="duration" type="number" [(ngModel)]="form.duration" min="1" step="1" required></label>
+            <label>Calibre (mm)<input name="caliber" type="number" [(ngModel)]="form.caliberMm" min="0.1" step="0.1" required></label>
+            <label>Numéro d’agrément<input name="approval" type="number" [(ngModel)]="form.approvalNumber" min="1" step="1" required></label>
+            <label>Masse (kg)<input name="weight" type="number" [(ngModel)]="form.weightKg" min="0.001" step="0.001" required></label>
+            <label>NEC (g)<input name="nec" type="number" [(ngModel)]="form.necGrams" min="0" step="0.1" required></label>
+            <label>Prix de vente (€)<input name="sellPrice" type="number" [(ngModel)]="form.sellPrice" min="0" step="0.01" required></label>
+            <label>Date de péremption<input name="expiration" type="date" [(ngModel)]="form.expirationDate"></label>
+            <label class="editor-visibility-label"><input class="editor-visibility" name="visibilityState" type="checkbox" [(ngModel)]="form.visibilityState"> Produit visible dans le catalogue</label>
+          </div>
+          <section class="editor-reference-groups">
+            <fieldset><legend>Effets</legend><div class="editor-checks">@for (effect of effects; track effect.id) { <label><input type="checkbox" [checked]="form.effectIds.includes(effect.id)" (change)="form.effectIds = toggleId(form.effectIds, effect.id, $any($event.target).checked)">{{ effect.nom }}</label> } @empty { <small>Aucun effet proposé par l’API.</small> }</div></fieldset>
+            <fieldset><legend>Couleurs</legend><div class="editor-checks">@for (color of colors; track color.id) { <label><input type="checkbox" [checked]="form.colorIds.includes(color.id)" (change)="form.colorIds = toggleId(form.colorIds, color.id, $any($event.target).checked)">{{ color.nom }}</label> } @empty { <small>Aucune couleur proposée par l’API.</small> }</div></fieldset>
+          </section>
+          <label class="editor-media-label">Images — une URL par ligne<textarea name="imageUrls" [(ngModel)]="form.imageUrls" rows="3" placeholder="https://exemple.fr/produit.jpg"></textarea></label>
+          <label class="editor-media-label">Vidéo de démonstration YouTube<input name="videoUrl" type="url" [(ngModel)]="form.videoUrl" placeholder="https://www.youtube.com/watch?v=…"></label>
+          <p class="editor-hint">Les quantités sont gérées dans les stocks; fournisseur et prix d’achat sont rattachés aux commandes.</p>
+          <footer class="editor-actions"><button class="catalogue-button catalogue-secondary" type="button" (click)="editorOpen = false">Annuler</button><button class="catalogue-button catalogue-primary" type="submit" [disabled]="isSaving || !families.length">{{ isSaving ? 'Enregistrement…' : 'Enregistrer la fiche' }}</button></footer>
+        </form>
+      </section>
+    </div>
+  }
+</section>
